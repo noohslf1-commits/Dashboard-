@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Дашборд Pro — Google Auth</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --bg: #121212;
+      --surface: #1e1e1e;
+      --surface-2: #2a2a2a;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --green: #10b981;
+      --purple: #a855f7;
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #333333;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Экран входа */
+    .auth-card {
+      margin-top: 10vh;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .auth-card h1 {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .auth-card p {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .google-slot {
+      min-height: 44px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .note {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      line-height: 1.45;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 9px 12px;
+      font-size: 13px;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    /* Шапка с профилем */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-top: 4px;
+    }
+
+    .profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .profile-meta {
+      min-width: 0;
+    }
+
+    .profile-name {
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .profile-email {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .switcher {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+
+    .switch-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .switch-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 240px;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .total {
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .canvas-wrap {
+      width: 100%;
+      height: 180px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .state-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-align: center;
+      padding: 24px 8px;
+    }
+
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid rgba(255, 255, 255, 0.14);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .error-text {
+      color: var(--danger);
+      font-size: 13px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .metric label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .metric input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 20px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Экран входа через Google -->
+    <section id="authView" class="auth-card">
+      <div>
+        <h1>Вход в дашборд</h1>
+        <p>Авторизация через Google Identity Services. Профиль и статус входа сохраняются в <code>localStorage</code>.</p>
+      </div>
+
+      <div id="googleBtn" class="google-slot"></div>
+      <div id="authStatus" class="error-text hidden"></div>
+
+      <div class="note">
+        Укажите свой <code>GOOGLE_CLIENT_ID</code> в скрипте и добавьте origin вашего домена (<code>http://localhost:...</code> или URL Vercel / GitHub Pages) в Google Cloud Console.
+      </div>
+    </section>
+
+    <!-- Дашборд -->
+    <section id="dashboardView" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+      <header>
+        <div class="profile">
+          <img id="userAvatar" class="avatar" alt="Аватар пользователя" referrerpolicy="no-referrer">
+          <div class="profile-meta">
+            <div id="userName" class="profile-name">Пользователь</div>
+            <div id="userEmail" class="profile-email"></div>
+          </div>
+        </div>
+        <button id="logoutBtn" class="btn btn-ghost" type="button">Выйти</button>
+      </header>
+
+      <div class="toolbar">
+        <div class="switcher">
+          <button class="switch-btn active" data-mode="bar" type="button">Гистограмма</button>
+          <button class="switch-btn" data-mode="line" type="button">Линейный</button>
+        </div>
+        <button id="refreshBtn" class="btn btn-ghost" type="button">Обновить</button>
+      </div>
+
+      <div class="card">
+        <div class="card-top">
+          <span style="font-size:13px;color:var(--muted);">Сумма по неделям</span>
+          <span id="totalValue" class="total">0</span>
+        </div>
+
+        <div id="loaderBox" class="state-box hidden">
+          <div class="spinner"></div>
+          <span style="font-size:13px;color:var(--muted);">Загружаем данные через fetch()...</span>
+        </div>
+
+        <div id="errorBox" class="state-box hidden">
+          <span id="errorMessage" class="error-text">Ошибка загрузки данных</span>
+          <button id="retryBtn" class="btn btn-primary" type="button">Повторить запрос</button>
+        </div>
+
+        <div id="chartBox" class="canvas-wrap">
+          <canvas id="chartCanvas"></canvas>
+        </div>
+      </div>
+
+      <div id="metricsGrid" class="grid"></div>
+
+      <div class="actions-row">
+        <button id="simulateErrorBtn" class="btn btn-ghost" type="button">Тест ошибки API</button>
+        <button id="resetDemoBtn" class="btn btn-ghost" type="button">Сбросить данные</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const GOOGLE_CLIENT_ID = 'ВАШ_CLIENT_ID.apps.googleusercontent.com';
+    const AUTH_KEY = 'prod_dashboard_google_auth_v1';
+    const COLORS = ['#6366f1', '#10b981', '#a855f7', '#f59e0b'];
+
+    const authView = document.getElementById('authView');
+    const dashboardView = document.getElementById('dashboardView');
+    const googleBtnSlot = document.getElementById('googleBtn');
+    const authStatus = document.getElementById('authStatus');
+
+    const userAvatar = document.getElementById('userAvatar');
+    const userName = document.getElementById('userName');
+    const userEmail = document.getElementById('userEmail');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    const loaderBox = document.getElementById('loaderBox');
+    const errorBox = document.getElementById('errorBox');
+    const errorMessage = document.getElementById('errorMessage');
+    const chartBox = document.getElementById('chartBox');
+    const metricsGrid = document.getElementById('metricsGrid');
+    const totalValue = document.getElementById('totalValue');
+    const canvas = document.getElementById('chartCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let mode = 'bar';
+    let series = [];
+    let forceErrorOnce = false;
+    let googleInitialized = false;
+
+    function getSession() {
+      try {
+        return JSON.parse(localStorage.getItem(AUTH_KEY));
+      } catch {
+        return null;
+      }
+    }
+
+    function decodeJwtPayload(token) {
+      const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const json = decodeURIComponent(
+        atob(base64)
+          .split('')
+          .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+          .join('')
+      );
+      return JSON.parse(json);
+    }
+
+    function makeFallbackAvatar(label) {
+      const letter = (label || 'G').trim().charAt(0).toUpperCase();
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" rx="40" fill="#6366f1"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#fff" font-family="sans-serif" font-size="36" font-weight="700">${letter}</text></svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    function handleGoogleCredential(response) {
+      try {
+        const profile = decodeJwtPayload(response.credential);
+        localStorage.setItem(
+          AUTH_KEY,
+          JSON.stringify({
+            loggedIn: true,
+            provider: 'google',
+            name: profile.name || profile.email || 'Пользователь Google',
+            email: profile.email || '',
+            picture: profile.picture || ''
+          })
+        );
+        authStatus.classList.add('hidden');
+        syncAuthView();
+      } catch {
+        authStatus.textContent = 'Не удалось прочитать профиль Google.';
+        authStatus.classList.remove('hidden');
+      }
+    }
+
+    function initGoogleAuth() {
+      if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID.startsWith('ВАШ_CLIENT_ID')) {
+        authStatus.textContent = 'Замените GOOGLE_CLIENT_ID на реальный Client ID из Google Cloud Console.';
+        authStatus.classList.remove('hidden');
+        return;
+      }
+
+      if (!window.google?.accounts?.id) {
+        return;
+      }
+
+      if (!googleInitialized) {
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: handleGoogleCredential
+        });
+        googleInitialized = true;
+      }
+
+      googleBtnSlot.innerHTML = '';
+      google.accounts.id.renderButton(googleBtnSlot, {
+        theme: 'filled_black',
+        size: 'large',
+        text: 'signin_with',
+        shape: 'pill',
+        width: 320
+      });
+    }
+
+    function syncAuthView() {
+      const session = getSession();
+      if (session?.loggedIn) {
+        authView.classList.add('hidden');
+        dashboardView.classList.remove('hidden');
+
+        const displayName = session.name || session.email || 'Пользователь Google';
+        userName.textContent = displayName;
+        userEmail.textContent = session.email || 'Google Account';
+        userAvatar.src = session.picture || makeFallbackAvatar(displayName);
+        userAvatar.onerror = () => {
+          userAvatar.onerror = null;
+          userAvatar.src = makeFallbackAvatar(displayName);
+        };
+
+        loadSeries();
+      } else {
+        dashboardView.classList.add('hidden');
+        authView.classList.remove('hidden');
+        initGoogleAuth();
+      }
+    }
+
+    logoutBtn.addEventListener('click', () => {
+      const session = getSession();
+      localStorage.removeItem(AUTH_KEY);
+      if (session?.provider === 'google' && window.google?.accounts?.id) {
+        google.accounts.id.disableAutoSelect();
+      }
+      syncAuthView();
+    });
+
+    async function fetchMetricsApi(shouldFail = false) {
+      await new Promise((r) => setTimeout(r, 650));
+
+      if (shouldFail) {
+        const badUrl = 'data:application/json;charset=utf-8,' + encodeURIComponent('{"invalid":');
+        const res = await fetch(badUrl);
+        return res.json();
+      }
+
+      const payload = {
+        items: [
+          { label: 'Нед 1', value: Math.round(35 + Math.random() * 45) },
+          { label: 'Нед 2', value: Math.round(50 + Math.random() * 55) },
+          { label: 'Нед 3', value: Math.round(30 + Math.random() * 60) },
+          { label: 'Нед 4', value: Math.round(65 + Math.random() * 55) }
+        ]
+      };
+
+      const blobUrl = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+      try {
+        const res = await fetch(blobUrl);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } finally {
+        URL.revokeObjectURL(blobUrl);
+      }
+    }
+
+    function setCardState(state, message = '') {
+      loaderBox.classList.toggle('hidden', state !== 'loading');
+      errorBox.classList.toggle('hidden', state !== 'error');
+      chartBox.classList.toggle('hidden', state !== 'ready');
+      if (message) errorMessage.textContent = message;
+    }
+
+    async function loadSeries() {
+      setCardState('loading');
+      try {
+        const data = await fetchMetricsApi(forceErrorOnce);
+        forceErrorOnce = false;
+        if (!Array.isArray(data.items) || data.items.length === 0) {
+          throw new Error('Пустой ответ от API');
+        }
+        series = data.items;
+        renderInputs();
+        setCardState('ready');
+        drawChart();
+      } catch (err) {
+        forceErrorOnce = false;
+        setCardState('error', `Не удалось загрузить данные: ${err.message || 'сетевая ошибка'}`);
+      }
+    }
+
+    function renderInputs() {
+      metricsGrid.innerHTML = '';
+      series.forEach((item, i) => {
+        const box = document.createElement('div');
+        box.className = 'metric';
+        box.innerHTML = `
+          <label for="m-${i}"><span class="dot" style="background:${COLORS[i % COLORS.length]}"></span>${item.label}</label>
+          <input id="m-${i}" type="number" min="0" step="any" inputmode="decimal" value="${item.value}">
+        `;
+        const input = box.querySelector('input');
+        input.addEventListener('input', () => {
+          const val = parseFloat(input.value);
+          series[i].value = Number.isNaN(val) || val < 0 ? 0 : val;
+          drawChart();
+        });
+        metricsGrid.appendChild(box);
+      });
+    }
+
+    function drawChart() {
+      const total = series.reduce((sum, item) => sum + item.value, 0);
+      totalValue.textContent = total.toLocaleString('ru-RU', { maximumFractionDigits: 1 });
+
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, rect.width * dpr);
+      canvas.height = Math.max(1, rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const w = rect.width;
+      const h = rect.height;
+      const padTop = 22;
+      const padBottom = 26;
+      const padX = 20;
+      const chartH = h - padTop - padBottom;
+      const stepX = (w - padX * 2) / Math.max(series.length, 1);
+      const maxVal = Math.max(...series.map((s) => s.value), 10);
+
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+      for (let i = 0; i <= 3; i++) {
+        const y = padTop + (chartH / 3) * i;
+        ctx.beginPath();
+        ctx.moveTo(padX, y);
+        ctx.lineTo(w - padX, y);
+        ctx.stroke();
+      }
+
+      if (mode === 'bar') {
+        const barW = Math.min(42, stepX * 0.55);
+        series.forEach((item, i) => {
+          const barH = (item.value / maxVal) * chartH;
+          const x = padX + stepX * i + (stepX - barW) / 2;
+          const y = padTop + chartH - barH;
+          ctx.fillStyle = COLORS[i % COLORS.length];
+          ctx.beginPath();
+          ctx.roundRect(x, y, barW, Math.max(barH, 2), [7, 7, 2, 2]);
+          ctx.fill();
+
+          ctx.fillStyle = '#f3f4f6';
+          ctx.font = '600 12px -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(item.value, x + barW / 2, Math.max(y - 6, 12));
+
+          ctx.fillStyle = '#9ca3af';
+          ctx.fillText(item.label, x + barW / 2, h - 7);
+        });
+      } else {
+        const pts = series.map((item, i) => ({
+          x: padX + stepX * i + stepX / 2,
+          y: padTop + chartH - (item.value / maxVal) * chartH,
+          item
+        }));
+
+        ctx.beginPath();
+        pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.strokeStyle = '#6366f1';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        pts.forEach((p, i) => {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+          ctx.fillStyle = COLORS[i % COLORS.length];
+          ctx.fill();
+
+          ctx.fillStyle = '#f3f4f6';
+          ctx.font = '600 12px -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(p.item.value, p.x, Math.max(p.y - 10, 12));
+
+          ctx.fillStyle = '#9ca3af';
+          ctx.fillText(p.item.label, p.x, h - 7);
+        });
+      }
+    }
+
+    document.querySelectorAll('.switch-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.switch-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        mode = btn.dataset.mode;
+        if (!chartBox.classList.contains('hidden')) drawChart();
+      });
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', loadSeries);
+    document.getElementById('retryBtn').addEventListener('click', loadSeries);
+    document.getElementById('resetDemoBtn').addEventListener('click', loadSeries);
+    document.getElementById('simulateErrorBtn').addEventListener('click', () => {
+      forceErrorOnce = true;
+      loadSeries();
+    });
+
+    window.addEventListener('resize', () => {
+      if (!chartBox.classList.contains('hidden') && series.length) drawChart();
+    });
+
+    window.addEventListener('load', () => {
+      initGoogleAuth();
+      syncAuthView();
+    });
+  </script>
+</body>
+</html>
